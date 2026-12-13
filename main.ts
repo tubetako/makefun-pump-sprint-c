@@ -1,6 +1,8 @@
 // Paper-trading bot for the pump.fun replay: momentum with a volume gate,
 // hard take-profit / stop-loss / trailing exit, and small size so one bad
 // coin cannot sink the run. Deterministic: no clock, no randomness.
+// Variant C: tiny size (0.03 SOL) and the fastest exits, spreading
+// risk over many coins so fees and one rug cannot dominate.
 import { runBot } from './vendor/makefun-bot.ts';
 import type { Batch, BotState, OrderInput } from './vendor/makefun-bot.ts';
 
@@ -72,6 +74,8 @@ const bot = {
       const mark = marks.get(c.mint);
       // real reserve estimate from latest event is in marks only when held;
       // size conservatively so the 1%-of-reserve cap rarely binds.
+      // cap by 0.8% of real reserve: the harness rejects buys above
+      // 1% of it, and rejected orders still cost time in the replay
       const spend = Math.min(P.spendSol, cash * 0.08, c.realSol * 0.008);
       if (spend < 0.03) continue;
       orders.push({ side: 'buy', mint: c.mint,
